@@ -36,8 +36,8 @@ mod tests {
                     "permissions": null,
                     "is_admin": false
                 },
-                "permission_name": "all",
-                "permission_item": "all",
+                "permission_name": "w",
+                "permission_item": "storages",
                 "permission_entity": 29
             }],
             "is_admin": true
@@ -56,8 +56,8 @@ mod tests {
             "Département de chimie"
         );
         let permission = &value.permissions.unwrap()[0];
-        assert_eq!(permission.permission_name, PermissionName::All);
-        assert_eq!(permission.permission_item, PermissionItem::All);
+        assert_eq!(permission.permission_name, PermissionName::Write);
+        assert_eq!(permission.permission_item, PermissionItem::Storages);
         assert_eq!(permission.permission_entity, Some(29));
     }
 
@@ -148,6 +148,87 @@ mod tests {
             // An invalid address is left unchanged.
             assert_eq!(value.person_email, input);
         }
+    }
+
+    fn permission(
+        name: PermissionName,
+        item: PermissionItem,
+        entity: Option<u64>,
+    ) -> crate::permission::Permission {
+        crate::permission::Permission {
+            permission_name: name,
+            permission_item: item,
+            permission_entity: entity,
+            ..Default::default()
+        }
+    }
+
+    fn with_permissions(permissions: Vec<crate::permission::Permission>) -> Person {
+        Person {
+            person_email: "chemist@example.com".to_string(),
+            permissions: Some(permissions),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn test_sanitize_and_validate_permissions() {
+        use PermissionItem::{Entities, Products, RestrictedProducts, Storages, StoreLocations};
+        use PermissionName::{Read, Write};
+
+        // The permissions that can be saved.
+        let valid = vec![
+            permission(Read, Storages, Some(1)),
+            permission(Write, Storages, Some(2)),
+            permission(Write, Products, None),
+            permission(Read, RestrictedProducts, None),
+        ];
+        let mut value = with_permissions(valid.clone());
+        value.sanitize_and_validate().unwrap();
+        assert_eq!(value.permissions.as_ref().unwrap().len(), 4);
+
+        // The others.
+        for invalid in [
+            permission(Read, Storages, None),
+            permission(Read, Products, None),
+            permission(Write, Products, Some(1)),
+            permission(Write, RestrictedProducts, None),
+            permission(Read, RestrictedProducts, Some(1)),
+            permission(Read, Entities, Some(1)),
+            permission(Write, StoreLocations, Some(1)),
+        ] {
+            let mut permissions = valid.clone();
+            permissions.push(invalid.clone());
+            let mut value = with_permissions(permissions);
+            assert_validation_error(value.sanitize_and_validate(), "permissions");
+            assert_eq!(value.permissions.unwrap().len(), 5, "{invalid:?}");
+        }
+
+        // One permission per item and entity, w first.
+        let mut value = with_permissions(vec![
+            permission(Read, Storages, Some(1)),
+            permission(Write, Storages, Some(1)),
+            permission(Read, Storages, Some(1)),
+            permission(Read, Storages, Some(2)),
+            permission(Write, Products, None),
+            permission(Write, Products, None),
+        ]);
+        value.sanitize_and_validate().unwrap();
+        let mut permissions: Vec<_> = value
+            .permissions
+            .unwrap()
+            .into_iter()
+            .map(|p| (p.permission_name, p.permission_item, p.permission_entity))
+            .collect();
+        permissions.sort_by_key(|p| (p.1.to_string(), p.2));
+        assert_eq!(
+            permissions,
+            vec![
+                (Write, Products, None),
+                (Write, Storages, Some(1)),
+                (Read, Storages, Some(2)),
+            ]
+        );
     }
 
     // Other functions.

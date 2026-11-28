@@ -11,16 +11,10 @@ mod tests {
     use crate::test_helpers::{assert_serde_rejects_missing, assert_serde_round_trip};
     use serde_json::json;
 
-    const NAMES: [(PermissionName, &str); 5] = [
-        (PermissionName::None, "n"),
-        (PermissionName::Read, "r"),
-        (PermissionName::Write, "w"),
-        (PermissionName::Borrow, "b"),
-        (PermissionName::All, "all"),
-    ];
+    const NAMES: [(PermissionName, &str); 2] =
+        [(PermissionName::Read, "r"), (PermissionName::Write, "w")];
 
-    const ITEMS: [(PermissionItem, &str); 6] = [
-        (PermissionItem::All, "all"),
+    const ITEMS: [(PermissionItem, &str); 5] = [
         (PermissionItem::Entities, "entities"),
         (PermissionItem::Products, "products"),
         (PermissionItem::RestrictedProducts, "rproducts"),
@@ -88,10 +82,10 @@ mod tests {
 
     #[test]
     fn test_serde_rejects_invalid() {
-        for text in ["", "read", "R", "none"] {
+        for text in ["", "read", "R", "none", "n", "b", "all"] {
             assert!(serde_json::from_value::<PermissionName>(json!(text)).is_err());
         }
-        for text in ["", "product", "rproduct", "Store_locations"] {
+        for text in ["", "product", "rproduct", "Store_locations", "all"] {
             assert!(serde_json::from_value::<PermissionItem>(json!(text)).is_err());
         }
     }
@@ -100,7 +94,7 @@ mod tests {
 
     #[test]
     fn test_default() {
-        assert_eq!(PermissionName::default(), PermissionName::None);
+        assert_eq!(PermissionName::default(), PermissionName::Read);
         assert_eq!(PermissionItem::default(), PermissionItem::Products);
     }
 
@@ -120,7 +114,7 @@ mod tests {
     fn test_from_str_rejects_invalid() {
         for input in [
             "invalid", "123", "", "a", "read", "write", "borrow", "none", "All", "Read", "Write",
-            "Borrow",
+            "Borrow", "n", "b", "all",
         ] {
             assert!(input.parse::<PermissionName>().is_err(), "{input}");
         }
@@ -130,6 +124,7 @@ mod tests {
             "",
             "a",
             "allitems",
+            "all",
             "entity",
             "product",
             "storagess",

@@ -4,7 +4,7 @@ use std::fmt;
 
 use crate::entity::Entity;
 use crate::error::ValidationError;
-use crate::permission::Permission;
+use crate::permission::{Permission, PermissionName};
 
 /// Represents a person in the system with their unique identifier and email.
 /// Contains computed fields that are populated during selection but not stored in the database.
@@ -56,8 +56,15 @@ impl Person {
     ///
     /// # Errors
     ///
+    /// Validates each permission (see [`Permission::validate`]), and keeps one
+    /// permission per item and entity: `w` includes `r`.
+    ///
+    /// # Errors
+    ///
     /// Returns `ValidationError::InvalidEmail`, wrapping the email parser's error,
-    /// for invalid or unsupported mailbox syntax.
+    /// for invalid or unsupported mailbox syntax, or
+    /// `ValidationError::InvalidFormat` on the `permissions` field for a
+    /// permission that can not be saved.
     /// The original email is left unchanged on failure.
     pub fn sanitize_and_validate(&mut self) -> Result<(), ValidationError> {
         // Lowercase local parts deliberately, but do not collapse quoted whitespace.
@@ -72,6 +79,23 @@ impl Person {
             },
         )
         .map_err(ValidationError::InvalidEmail)?;
+
+        if let Some(permissions) = &mut self.permissions {
+            for permission in permissions.iter() {
+                permission.validate()?;
+            }
+            // One permission per item and entity, `w` first: `w` includes `r`.
+            permissions.sort_by_key(|permission| {
+                (
+                    permission.permission_item.to_string(),
+                    permission.permission_entity,
+                    permission.permission_name != PermissionName::Write,
+                )
+            });
+            permissions.dedup_by(|a, b| {
+                a.permission_item == b.permission_item && a.permission_entity == b.permission_entity
+            });
+        }
 
         self.person_email = normalized;
         Ok(())

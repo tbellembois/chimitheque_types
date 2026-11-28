@@ -1,39 +1,30 @@
-use crate::{error::ParseError, person::Person};
+use crate::{
+    error::{ParseError, ValidationError},
+    person::Person,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     fmt::{Display, Formatter},
     str::FromStr,
 };
 
-/// What a permission allows on an item.
-#[derive(Debug, PartialEq, Serialize, Deserialize, Copy, Clone, Default)]
+/// What a permission allows on an item: `w` includes `r`.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Copy, Clone, Default)]
 pub enum PermissionName {
-    /// No access (`n`).
-    #[default]
-    #[serde(rename = "n")]
-    None,
     /// Read access (`r`).
+    #[default]
     #[serde(rename = "r")]
     Read,
     /// Read and write access (`w`).
     #[serde(rename = "w")]
     Write,
-    /// Borrow access (`b`).
-    #[serde(rename = "b")]
-    Borrow,
-    /// Full access (`all`).
-    #[serde(rename = "all")]
-    All,
 }
 
 impl Display for PermissionName {
     fn fmt(&self, f: &mut Formatter) -> std::fmt::Result {
         match self {
-            PermissionName::None => write!(f, "n"),
             PermissionName::Read => write!(f, "r"),
             PermissionName::Write => write!(f, "w"),
-            PermissionName::Borrow => write!(f, "b"),
-            PermissionName::All => write!(f, "all"),
         }
     }
 }
@@ -43,25 +34,22 @@ impl FromStr for PermissionName {
 
     fn from_str(input: &str) -> Result<PermissionName, Self::Err> {
         match input {
-            "n" => Ok(PermissionName::None),
             "r" => Ok(PermissionName::Read),
             "w" => Ok(PermissionName::Write),
-            "b" => Ok(PermissionName::Borrow),
-            "all" => Ok(PermissionName::All),
             _ => Err(ParseError::ParsePermissionNameError(input.to_string())),
         }
     }
 }
 
-// StoreLocations is not used by the backend as the policy to CRUD store locations
-// are defined by policies on entities. See casbin policy definition.
-// It is used by the frontend to check permissions on store locations with fake http requests.
 /// What a permission applies to.
-#[derive(Debug, PartialEq, Serialize, Deserialize, Clone, Default)]
+///
+/// Only `products`, `rproducts` and `storages` can be saved (see
+/// [`Permission::validate`]). `entities` and `store_locations` are used by the
+/// frontend to ask the backend for its permissions with fake HTTP requests,
+/// e.g. `/f/store_locations/1`: they are given by the roles, admin and manager,
+/// not by permissions.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Clone, Default)]
 pub enum PermissionItem {
-    /// Every item (`all`).
-    #[serde(rename = "all")]
-    All,
     /// Entities (`entities`).
     #[serde(rename = "entities")]
     Entities,
@@ -83,7 +71,6 @@ pub enum PermissionItem {
 impl Display for PermissionItem {
     fn fmt(&self, f: &mut Formatter) -> std::fmt::Result {
         match self {
-            PermissionItem::All => write!(f, "all"),
             PermissionItem::Entities => write!(f, "entities"),
             PermissionItem::Products => write!(f, "products"),
             PermissionItem::RestrictedProducts => write!(f, "rproducts"),
@@ -98,7 +85,6 @@ impl FromStr for PermissionItem {
 
     fn from_str(input: &str) -> Result<PermissionItem, Self::Err> {
         match input {
-            "all" => Ok(PermissionItem::All),
             "entities" => Ok(PermissionItem::Entities),
             "products" => Ok(PermissionItem::Products),
             "rproducts" => Ok(PermissionItem::RestrictedProducts),
@@ -109,7 +95,8 @@ impl FromStr for PermissionItem {
     }
 }
 
-/// A person's permission on an item, optionally restricted to one entity.
+/// A permission of a regular person: admins and managers have none, their
+/// rights come from their role.
 #[derive(Debug, PartialEq, Serialize, Deserialize, Clone, Default)]
 pub struct Permission {
     /// Person the permission is granted to.
@@ -118,8 +105,41 @@ pub struct Permission {
     pub permission_name: PermissionName,
     /// What the permission applies to.
     pub permission_item: PermissionItem,
-    /// Entity the permission is restricted to; `None` for all entities.
+    /// Entity of a `storages` permission; `None` for the products, which do
+    /// not belong to an entity.
     pub permission_entity: Option<u64>,
+}
+
+impl Permission {
+    /// Checks that the permission can be saved:
+    ///
+    /// - `r` or `w` on the `storages` of an entity;
+    /// - `w` on the `products`, on no entity;
+    /// - `r` on the `rproducts` (reading the restricted products), on no entity.
+    ///
+    /// # Errors
+    ///
+    /// Returns `ValidationError::InvalidFormat` on the `permissions` field.
+    pub fn validate(&self) -> Result<(), ValidationError> {
+        let valid = match self.permission_item {
+            PermissionItem::Storages => self.permission_entity.is_some(),
+            PermissionItem::Products => {
+                self.permission_name == PermissionName::Write && self.permission_entity.is_none()
+            }
+            PermissionItem::RestrictedProducts => {
+                self.permission_name == PermissionName::Read && self.permission_entity.is_none()
+            }
+            PermissionItem::Entities | PermissionItem::StoreLocations => false,
+        };
+        if valid {
+            Ok(())
+        } else {
+            Err(ValidationError::InvalidFormat {
+                field: "permissions",
+                expected: "r or w on the storages of an entity, w on the products, or r on the rproducts",
+            })
+        }
+    }
 }
 
 #[cfg(test)]
