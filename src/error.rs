@@ -167,6 +167,8 @@ pub enum ParseError {
     ParsePermissionNameError(String),
     /// Not a known `PermissionItem`.
     ParsePermissionItemError(String),
+    /// Not a known `ProtectedItem`.
+    ParseProtectedItemError(String),
     /// Not a known `SortOrder`.
     ParseSortOrderError(String),
 }
@@ -178,6 +180,7 @@ impl Display for ParseError {
             ParseError::ParseProductTypeError(s) => write!(f, "wrong product type: {s}"),
             ParseError::ParsePermissionNameError(s) => write!(f, "wrong permission name: {s}"),
             ParseError::ParsePermissionItemError(s) => write!(f, "wrong permission item: {s}"),
+            ParseError::ParseProtectedItemError(s) => write!(f, "wrong protected item: {s}"),
             ParseError::ParseSortOrderError(s) => write!(f, "wrong sort order: {s}"),
         }
     }

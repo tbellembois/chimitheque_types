@@ -19,7 +19,7 @@ mod tests {
         error::{ParseError, ValidationError},
         linearformula::LinearFormula,
         name::Name,
-        permission::{PermissionItem, PermissionName},
+        permission::{PermissionItem, PermissionName, ProtectedItem},
         person::Person,
         producer::Producer,
         product::Product,
@@ -203,5 +203,9 @@ mod tests {
         let error = "x".parse::<PermissionItem>().unwrap_err();
         assert!(matches!(&error, ParseError::ParsePermissionItemError(value) if value == "x"));
         assert_eq!(error.to_string(), "wrong permission item: x");
+
+        let error = "x".parse::<ProtectedItem>().unwrap_err();
+        assert!(matches!(&error, ParseError::ParseProtectedItemError(value) if value == "x"));
+        assert_eq!(error.to_string(), "wrong protected item: x");
     }
 }

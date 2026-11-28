@@ -14,12 +14,21 @@ mod tests {
     const NAMES: [(PermissionName, &str); 2] =
         [(PermissionName::Read, "r"), (PermissionName::Write, "w")];
 
-    const ITEMS: [(PermissionItem, &str); 5] = [
-        (PermissionItem::Entities, "entities"),
+    const ITEMS: [(PermissionItem, &str); 3] = [
         (PermissionItem::Products, "products"),
         (PermissionItem::RestrictedProducts, "rproducts"),
         (PermissionItem::Storages, "storages"),
-        (PermissionItem::StoreLocations, "store_locations"),
+    ];
+
+    const PROTECTED_ITEMS: [(ProtectedItem, &str); 8] = [
+        (ProtectedItem::Products, "products"),
+        (ProtectedItem::Storages, "storages"),
+        (ProtectedItem::StoreLocations, "store_locations"),
+        (ProtectedItem::People, "people"),
+        (ProtectedItem::Entities, "entities"),
+        (ProtectedItem::Bookmarks, "bookmarks"),
+        (ProtectedItem::Borrows, "borrows"),
+        (ProtectedItem::Stocks, "stocks"),
     ];
 
     fn sample() -> serde_json::Value {
@@ -33,7 +42,7 @@ mod tests {
                 "is_admin": false
             },
             "permission_name": "w",
-            "permission_item": "rproducts",
+            "permission_item": "storages",
             "permission_entity": 2
         })
     }
@@ -45,7 +54,7 @@ mod tests {
         let value = assert_serde_round_trip::<Permission>(&sample());
         assert_eq!(value.person.person_id, Some(1));
         assert_eq!(value.permission_name, PermissionName::Write);
-        assert_eq!(value.permission_item, PermissionItem::RestrictedProducts);
+        assert_eq!(value.permission_item, PermissionItem::Storages);
         assert_eq!(value.permission_entity, Some(2));
 
         for (name, text) in NAMES {
@@ -59,6 +68,13 @@ mod tests {
             assert_eq!(serde_json::to_value(&item).unwrap(), json!(text));
             assert_eq!(
                 serde_json::from_value::<PermissionItem>(json!(text)).unwrap(),
+                item
+            );
+        }
+        for (item, text) in PROTECTED_ITEMS {
+            assert_eq!(serde_json::to_value(item).unwrap(), json!(text));
+            assert_eq!(
+                serde_json::from_value::<ProtectedItem>(json!(text)).unwrap(),
                 item
             );
         }
@@ -85,8 +101,26 @@ mod tests {
         for text in ["", "read", "R", "none", "n", "b", "all"] {
             assert!(serde_json::from_value::<PermissionName>(json!(text)).is_err());
         }
-        for text in ["", "product", "rproduct", "Store_locations", "all"] {
+        for text in [
+            "",
+            "product",
+            "rproduct",
+            "Store_locations",
+            "all",
+            "entities",
+            "store_locations",
+        ] {
             assert!(serde_json::from_value::<PermissionItem>(json!(text)).is_err());
+        }
+        for text in [
+            "",
+            "product",
+            "rproducts",
+            "person",
+            "all",
+            "exportproducts",
+        ] {
+            assert!(serde_json::from_value::<ProtectedItem>(json!(text)).is_err());
         }
     }
 
@@ -108,6 +142,10 @@ mod tests {
             assert_eq!(item.to_string(), text);
             assert_eq!(text.parse::<PermissionItem>().unwrap(), item);
         }
+        for (item, text) in PROTECTED_ITEMS {
+            assert_eq!(item.to_string(), text);
+            assert_eq!(text.parse::<ProtectedItem>().unwrap(), item);
+        }
     }
 
     #[test]
@@ -125,6 +163,8 @@ mod tests {
             "a",
             "allitems",
             "all",
+            "entities",
+            "store_locations",
             "entity",
             "product",
             "storagess",

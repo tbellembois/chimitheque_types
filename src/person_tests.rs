@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn test_sanitize_and_validate_permissions() {
-        use PermissionItem::{Entities, Products, RestrictedProducts, Storages, StoreLocations};
+        use PermissionItem::{Products, RestrictedProducts, Storages};
         use PermissionName::{Read, Write};
 
         // The permissions that can be saved.
@@ -194,8 +194,6 @@ mod tests {
             permission(Write, Products, Some(1)),
             permission(Write, RestrictedProducts, None),
             permission(Read, RestrictedProducts, Some(1)),
-            permission(Read, Entities, Some(1)),
-            permission(Write, StoreLocations, Some(1)),
         ] {
             let mut permissions = valid.clone();
             permissions.push(invalid.clone());
