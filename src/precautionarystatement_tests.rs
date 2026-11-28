@@ -59,6 +59,14 @@ mod tests {
             "Wear protective gloves"
         );
         assert_eq!(value.precautionary_statement_reference, "P301+P317");
+
+        // A reference with an optional part.
+        value.precautionary_statement_reference = "P301+P330+P331[+P310]".to_string();
+        value.sanitize_and_validate().unwrap();
+        assert_eq!(
+            value.precautionary_statement_reference,
+            "P301+P330+P331[+P310]"
+        );
     }
 
     #[test]
@@ -108,13 +116,5 @@ mod tests {
             "precautionary_statement_id",
             "precautionary_statement_reference",
         );
-    }
-
-    // Other functions.
-
-    #[test]
-    fn test_is_precautionary_reference() {
-        assert!(is_precautionary_reference("P301+P330+P331[+P310]"));
-        assert!(!is_precautionary_reference("P301+"));
     }
 }

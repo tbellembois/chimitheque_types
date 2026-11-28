@@ -47,7 +47,7 @@ impl HazardStatement {
         // The CMR classification is optional; an empty one becomes `None`.
         clean_optional_text(&mut self.hazard_statement_cmr);
         // The reference must be a GHS hazard reference.
-        if !is_hazard_reference(&self.hazard_statement_reference) {
+        if !HAZARD_REFERENCE_RE.is_match(&self.hazard_statement_reference) {
             return Err(ValidationError::InvalidFormat {
                 field: "hazard_statement_reference",
                 expected: "a GHS hazard reference like H350 or H300+H310",
@@ -64,11 +64,6 @@ impl HazardStatement {
         }
         Ok(())
     }
-}
-
-/// Returns true for a GHS hazard statement reference, e.g. `H350` or `H300+H310`.
-fn is_hazard_reference(reference: &str) -> bool {
-    HAZARD_REFERENCE_RE.is_match(reference)
 }
 
 impl_searchable!(HazardStatement, table: "hazard_statement", id: hazard_statement_id, text: hazard_statement_reference);

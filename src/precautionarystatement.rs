@@ -40,7 +40,7 @@ impl PrecautionaryStatement {
                 },
             )?;
         // The reference must be a GHS precautionary reference.
-        if !is_precautionary_reference(&self.precautionary_statement_reference) {
+        if !PRECAUTIONARY_REFERENCE_RE.is_match(&self.precautionary_statement_reference) {
             return Err(ValidationError::InvalidFormat {
                 field: "precautionary_statement_reference",
                 expected: "a GHS precautionary reference like P280 or P301+P317",
@@ -48,12 +48,6 @@ impl PrecautionaryStatement {
         }
         Ok(())
     }
-}
-
-/// Returns true for a GHS precautionary statement reference, e.g. `P280` or
-/// `P301+P317`.
-fn is_precautionary_reference(reference: &str) -> bool {
-    PRECAUTIONARY_REFERENCE_RE.is_match(reference)
 }
 
 impl_searchable!(PrecautionaryStatement, table: "precautionary_statement", id: precautionary_statement_id, text: precautionary_statement_reference);

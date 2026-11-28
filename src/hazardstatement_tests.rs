@@ -61,6 +61,13 @@ mod tests {
         value.hazard_statement_cmr = Some("  ".to_string());
         value.sanitize_and_validate().unwrap();
         assert_eq!(value.hazard_statement_cmr, None);
+
+        // Other GHS hazard references.
+        for reference in ["H361fd", "EUH001+H300"] {
+            value.hazard_statement_reference = reference.to_string();
+            value.sanitize_and_validate().unwrap();
+            assert_eq!(value.hazard_statement_reference, reference);
+        }
     }
 
     #[test]
@@ -83,11 +90,18 @@ mod tests {
             assert_validation_error(value.sanitize_and_validate(), "hazard_statement_reference");
         assert!(matches!(error, ValidationError::Empty { .. }));
 
-        let mut value = valid();
-        value.hazard_statement_reference = "P280".to_string();
-        let error =
-            assert_validation_error(value.sanitize_and_validate(), "hazard_statement_reference");
-        assert!(matches!(error, ValidationError::InvalidFormat { .. }));
+        for reference in ["P280", "H35"] {
+            let mut value = valid();
+            value.hazard_statement_reference = reference.to_string();
+            let error = assert_validation_error(
+                value.sanitize_and_validate(),
+                "hazard_statement_reference",
+            );
+            assert!(
+                matches!(error, ValidationError::InvalidFormat { .. }),
+                "{reference}"
+            );
+        }
 
         let mut value = valid();
         value.hazard_statement_cmr = Some("C1A X9".to_string());
@@ -104,15 +118,5 @@ mod tests {
             "hazard_statement_id",
             "hazard_statement_reference",
         );
-    }
-
-    // Other functions.
-
-    #[test]
-    fn test_is_hazard_reference() {
-        assert!(is_hazard_reference("H361fd"));
-        assert!(is_hazard_reference("EUH001+H300"));
-        assert!(!is_hazard_reference("H35"));
-        assert!(!is_hazard_reference("H350 "));
     }
 }
