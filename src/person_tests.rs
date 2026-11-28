@@ -229,6 +229,21 @@ mod tests {
         );
     }
 
+    #[test]
+    fn test_sanitize_and_validate_keeps_the_email_on_an_invalid_permission() {
+        let mut value = Person {
+            person_email: " User@EXAMPLE.COM ".to_string(),
+            permissions: Some(vec![permission(
+                PermissionName::Read,
+                PermissionItem::Products,
+                None,
+            )]),
+            ..Default::default()
+        };
+        assert_validation_error(value.sanitize_and_validate(), "permissions");
+        assert_eq!(value.person_email, " User@EXAMPLE.COM ");
+    }
+
     // Other functions.
 
     #[test]

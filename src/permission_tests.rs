@@ -8,7 +8,9 @@ mod tests {
     )]
 
     use crate::permission::*;
-    use crate::test_helpers::{assert_serde_rejects_missing, assert_serde_round_trip};
+    use crate::test_helpers::{
+        assert_serde_rejects_missing, assert_serde_round_trip, assert_validation_error,
+    };
     use serde_json::json;
 
     const NAMES: [(PermissionName, &str); 2] =
@@ -121,6 +123,48 @@ mod tests {
             "exportproducts",
         ] {
             assert!(serde_json::from_value::<ProtectedItem>(json!(text)).is_err());
+        }
+    }
+
+    // validate.
+
+    #[test]
+    fn test_validate() {
+        use PermissionItem::{Products, RestrictedProducts, Storages};
+        use PermissionName::{Read, Write};
+
+        let permission = |name, item, entity| Permission {
+            permission_name: name,
+            permission_item: item,
+            permission_entity: entity,
+            ..Default::default()
+        };
+
+        // r or w on the storages of an entity, w on the products, r on the
+        // restricted products: the products do not belong to an entity.
+        for (name, item, entity) in [
+            (Read, Storages, Some(1)),
+            (Write, Storages, Some(1)),
+            (Write, Products, None),
+            (Read, RestrictedProducts, None),
+        ] {
+            assert!(
+                permission(name, item.clone(), entity).validate().is_ok(),
+                "{name:?} {item:?} {entity:?}"
+            );
+        }
+        for (name, item, entity) in [
+            (Read, Storages, None),
+            (Write, Storages, None),
+            (Read, Products, None),
+            (Write, Products, Some(1)),
+            (Write, RestrictedProducts, None),
+            (Read, RestrictedProducts, Some(1)),
+        ] {
+            assert_validation_error(
+                permission(name, item.clone(), entity).validate(),
+                "permissions",
+            );
         }
     }
 
