@@ -57,7 +57,8 @@ impl Person {
     /// # Errors
     ///
     /// Validates each permission (see [`Permission::validate`]), and keeps one
-    /// permission per item and entity: `w` includes `r`.
+    /// permission per item and entity: `w` includes `r`. Keeps one membership
+    /// per entity.
     ///
     /// # Errors
     ///
@@ -95,6 +96,12 @@ impl Person {
             permissions.dedup_by(|a, b| {
                 a.permission_item == b.permission_item && a.permission_entity == b.permission_entity
             });
+        }
+
+        // One membership per entity.
+        if let Some(entities) = &mut self.entities {
+            let mut entity_ids = std::collections::HashSet::new();
+            entities.retain(|entity| entity.entity_id.is_none_or(|id| entity_ids.insert(id)));
         }
 
         self.person_email = normalized;

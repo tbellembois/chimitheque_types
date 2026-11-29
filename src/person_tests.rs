@@ -230,6 +230,29 @@ mod tests {
     }
 
     #[test]
+    fn test_sanitize_and_validate_entities() {
+        let entity = |entity_id| crate::entity::Entity {
+            entity_id: Some(entity_id),
+            ..Default::default()
+        };
+
+        // One membership per entity, in their order.
+        let mut value = Person {
+            person_email: "alice@example.com".to_string(),
+            entities: Some(vec![entity(2), entity(1), entity(2)]),
+            ..Default::default()
+        };
+        value.sanitize_and_validate().unwrap();
+        let entity_ids: Vec<_> = value
+            .entities
+            .unwrap()
+            .into_iter()
+            .map(|entity| entity.entity_id)
+            .collect();
+        assert_eq!(entity_ids, [Some(2), Some(1)]);
+    }
+
+    #[test]
     fn test_sanitize_and_validate_keeps_the_email_on_an_invalid_permission() {
         let mut value = Person {
             person_email: " User@EXAMPLE.COM ".to_string(),
