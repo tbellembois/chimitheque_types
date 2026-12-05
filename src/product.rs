@@ -4,21 +4,16 @@
 use std::fmt;
 
 use crate::unittype::UnitType;
-use crate::validation::{
-    check_finite_f64, check_non_negative_f64, check_positive_f64, check_positive_i64,
-};
 use crate::{
     casnumber::CasNumber, category::Category, cenumber::CeNumber, classofcompound::ClassOfCompound,
     empiricalformula::EmpiricalFormula, entity::Entity, error::ValidationError,
     hazardstatement::HazardStatement, linearformula::LinearFormula, name::Name, person::Person,
     physicalstate::PhysicalState, precautionarystatement::PrecautionaryStatement,
-    producerref::ProducerRef, producttype::ProductType, signalword::SignalWord,
+    producerref::ProducerRef, productcanonicalsmiles, productconcentration, productdisposalcomment,
+    productinchi, productinchikey, productmolecularweight, productmsds, productnumberperbag,
+    productnumberpercarton, productremark, productsheet, productspecificity, producttemperature,
+    productthreedformula, producttwodformula, producttype::ProductType, signalword::SignalWord,
     supplierref::SupplierRef, symbol::Symbol, tag::Tag, unit::Unit,
-};
-use chimitheque_utils::{
-    inchi::{is_inchi, is_inchikey},
-    smiles::is_smiles,
-    string::clean_optional_text,
 };
 use serde::{Deserialize, Serialize};
 
@@ -29,85 +24,85 @@ pub struct Product {
     pub product_id: Option<u64>,
     /// Type of product (chemical, consumable, biological).
     pub product_type: ProductType,
-    /// International Chemical Identifier.
+    /// International Chemical Identifier. (chem)
     pub product_inchi: Option<String>,
-    /// `InChIKey` identifier.
+    /// `InChIKey` identifier. (chem)
     pub product_inchikey: Option<String>,
-    /// Canonical SMILES representation.
+    /// Canonical SMILES representation. (chem)
     pub product_canonical_smiles: Option<String>,
-    /// Specificity information about the product.
+    /// Specificity information about the product. (chem)
     pub product_specificity: Option<String>,
-    /// Material Safety Data Sheet reference.
+    /// Material Safety Data Sheet reference. (all)
     pub product_msds: Option<String>,
-    /// Flag indicating if product is restricted.
+    /// Flag indicating if product is restricted. (chem, bio)
     #[serde(default)]
     pub product_restricted: bool,
-    /// Flag indicating if product is radioactive.
+    /// Flag indicating if product is radioactive. (chem)
     #[serde(default)]
     pub product_radioactive: bool,
-    /// 2D chemical formula representation picture.
+    /// 2D chemical formula representation picture. (chem)
     pub product_twod_formula: Option<String>,
-    /// 3D chemical formula representation link.
+    /// 3D chemical formula representation link. (chem)
     pub product_threed_formula: Option<String>,
-    /// Disposal instructions/comments.
+    /// Disposal instructions/comments. (all)
     pub product_disposal_comment: Option<String>,
-    /// Additional remarks about the product.
+    /// Additional remarks about the product. (all)
     pub product_remark: Option<String>,
-    /// Molecular weight of the product.
+    /// Molecular weight of the product. (chem)
     pub product_molecular_weight: Option<f64>,
-    /// Temperature specification.
+    /// Temperature specification. (bio)
     pub product_temperature: Option<f64>,
-    /// Concentration.
+    /// Concentration. (chem)
     pub product_concentration: Option<f64>,
-    /// Product specification sheet reference.
+    /// Product specification sheet reference. (chem, bio)
     pub product_sheet: Option<String>,
-    /// Number of products per carton.
+    /// Number of products per carton. (cons)
     pub product_number_per_carton: Option<i64>,
-    /// Number of products per bag.
+    /// Number of products per bag. (cons)
     pub product_number_per_bag: Option<i64>,
 
     /// Person who last saved the product, set from the request headers.
     #[serde(default)]
     pub person: Person,
-    /// Product name information.
+    /// Product name information. (all)
     pub name: Name,
 
-    /// Empirical formula of the product.
+    /// Empirical formula of the product. (chem)
     pub empirical_formula: Option<EmpiricalFormula>,
-    /// Linear formula representation.
+    /// Linear formula representation. (chem)
     pub linear_formula: Option<LinearFormula>,
-    /// Physical state of the product.
+    /// Physical state of the product. (chem, bio)
     pub physical_state: Option<PhysicalState>,
-    /// Signal word for hazard communication.
+    /// Signal word for hazard communication. (chem, bio)
     pub signal_word: Option<SignalWord>,
-    /// CAS registry number.
+    /// CAS registry number. (chem)
     pub cas_number: Option<CasNumber>,
-    /// CE number (European Community number).
+    /// CE number (European Community number). (chem)
     pub ce_number: Option<CeNumber>,
-    /// Reference to the producer.
+    /// Reference to the producer. (bio)
     pub producer_ref: Option<ProducerRef>,
-    /// Product category.
+    /// Product category. (all)
     pub category: Option<Category>,
-    /// Unit for temperature measurement.
+    /// Unit for temperature measurement. (bio)
     pub unit_temperature: Option<Unit>,
-    /// Unit for molecular weight measurement.
+    /// Unit for molecular weight measurement. (chem)
     pub unit_molecular_weight: Option<Unit>,
-    /// Unit for the concentration.
+    /// Unit for the concentration. (chem)
     pub unit_concentration: Option<Unit>,
 
-    /// Classes of compounds this product belongs to.
+    /// Classes of compounds this product belongs to. (chem, bio)
     pub classes_of_compound: Option<Vec<ClassOfCompound>>,
-    /// Alternative names/synonyms for the product.
+    /// Alternative names/synonyms for the product. (all)
     pub synonyms: Option<Vec<Name>>,
-    /// Hazard symbols associated with the product.
+    /// Hazard symbols associated with the product. (chem, bio)
     pub symbols: Option<Vec<Symbol>>,
-    /// Hazard statements describing risks.
+    /// Hazard statements describing risks. (chem, bio)
     pub hazard_statements: Option<Vec<HazardStatement>>,
-    /// Precautionary statements providing safety measures.
+    /// Precautionary statements providing safety measures. (chem, bio)
     pub precautionary_statements: Option<Vec<PrecautionaryStatement>>,
-    /// References to suppliers.
+    /// References to suppliers. (bio)
     pub supplier_refs: Option<Vec<SupplierRef>>,
-    /// Tags/categories for the product.
+    /// Tags/categories for the product. (all)
     pub tags: Option<Vec<Tag>>,
 
     /// Flag indicating if the product is bookmarked by the logged-in user.
@@ -161,48 +156,23 @@ impl Product {
     ///
     /// `Ok(())` if validation succeeds, or an error if validation fails.
     pub fn sanitize_and_validate(&mut self) -> Result<(), ValidationError> {
-        // Optional text fields: empty ones become `None`.
-        clean_optional_text(&mut self.product_inchi);
-        clean_optional_text(&mut self.product_inchikey);
-        clean_optional_text(&mut self.product_canonical_smiles);
-        clean_optional_text(&mut self.product_specificity);
-        clean_optional_text(&mut self.product_msds);
-        clean_optional_text(&mut self.product_sheet);
-        clean_optional_text(&mut self.product_twod_formula);
-        clean_optional_text(&mut self.product_threed_formula);
-        clean_optional_text(&mut self.product_disposal_comment);
-        clean_optional_text(&mut self.product_remark);
-
-        // Set chemical identifiers must have a valid format.
-        if let Some(inchi) = self.product_inchi.as_deref()
-            && !is_inchi(inchi)
-        {
-            return Err(ValidationError::InvalidFormat {
-                field: "product_inchi",
-                expected: "a valid InChI",
-            });
-        }
-        if let Some(inchikey) = self.product_inchikey.as_deref()
-            && !is_inchikey(inchikey)
-        {
-            return Err(ValidationError::InvalidFormat {
-                field: "product_inchikey",
-                expected: "a valid InChIKey",
-            });
-        }
-        if let Some(smiles) = self.product_canonical_smiles.as_deref()
-            && !is_smiles(smiles)
-        {
-            return Err(ValidationError::InvalidFormat {
-                field: "product_canonical_smiles",
-                expected: "a valid SMILES",
-            });
-        }
+        // Fields without a type of their own: each module cleans and checks
+        // one field, an empty text becoming `None`.
+        productinchi::sanitize_and_validate(&mut self.product_inchi)?;
+        productinchikey::sanitize_and_validate(&mut self.product_inchikey)?;
+        productcanonicalsmiles::sanitize_and_validate(&mut self.product_canonical_smiles)?;
+        productspecificity::sanitize_and_validate(&mut self.product_specificity)?;
+        productmsds::sanitize_and_validate(&mut self.product_msds)?;
+        productsheet::sanitize_and_validate(&mut self.product_sheet)?;
+        producttwodformula::sanitize_and_validate(&mut self.product_twod_formula)?;
+        productthreedformula::sanitize_and_validate(&mut self.product_threed_formula)?;
+        productdisposalcomment::sanitize_and_validate(&mut self.product_disposal_comment)?;
+        productremark::sanitize_and_validate(&mut self.product_remark)?;
 
         // Numbers must be in range, and a molecular weight, a temperature or
         // a concentration needs a unit.
-        check_positive_f64(self.product_molecular_weight, "product_molecular_weight")?;
-        check_finite_f64(self.product_temperature, "product_temperature")?;
+        productmolecularweight::sanitize_and_validate(self.product_molecular_weight)?;
+        producttemperature::sanitize_and_validate(self.product_temperature)?;
         if self.product_molecular_weight.is_some() && self.unit_molecular_weight.is_none() {
             return Err(ValidationError::Required {
                 field: "unit_molecular_weight",
@@ -215,15 +185,15 @@ impl Product {
                 reason: "when product_temperature is set",
             });
         }
-        check_non_negative_f64(self.product_concentration, "product_concentration")?;
+        productconcentration::sanitize_and_validate(self.product_concentration)?;
         if self.product_concentration.is_some() && self.unit_concentration.is_none() {
             return Err(ValidationError::Required {
                 field: "unit_concentration",
                 reason: "when product_concentration is set",
             });
         }
-        check_positive_i64(self.product_number_per_carton, "product_number_per_carton")?;
-        check_positive_i64(self.product_number_per_bag, "product_number_per_bag")?;
+        productnumberpercarton::sanitize_and_validate(self.product_number_per_carton)?;
+        productnumberperbag::sanitize_and_validate(self.product_number_per_bag)?;
 
         // New related records (without id) are validated too; existing ones
         // are already in the database.

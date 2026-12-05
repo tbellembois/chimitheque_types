@@ -45,12 +45,36 @@ pub mod producer;
 /// Producer catalogue references.
 pub mod producerref;
 pub mod product;
+/// Product canonical SMILES.
+pub mod productcanonicalsmiles;
 /// Classes of compounds linked to products.
 pub mod productclassesofcompounds;
+/// Product concentrations.
+pub mod productconcentration;
+/// Product disposal comments.
+pub mod productdisposalcomment;
 /// Hazard statements linked to products.
 pub mod producthazardstatements;
+/// Product `InChI` identifiers.
+pub mod productinchi;
+/// Product `InChIKey` identifiers.
+pub mod productinchikey;
+/// Product molecular weights.
+pub mod productmolecularweight;
+/// Product Material Safety Data Sheet references.
+pub mod productmsds;
+/// Product numbers per bag.
+pub mod productnumberperbag;
+/// Product numbers per carton.
+pub mod productnumberpercarton;
 /// Precautionary statements linked to products.
 pub mod productprecautionarystatements;
+/// Product remarks.
+pub mod productremark;
+/// Product specification sheet references.
+pub mod productsheet;
+/// Product specificities.
+pub mod productspecificity;
 /// Supplier references linked to products.
 pub mod productsupplierrefs;
 /// Hazard symbols linked to products.
@@ -59,6 +83,12 @@ pub mod productsymbols;
 pub mod productsynonyms;
 /// Tags linked to products.
 pub mod producttags;
+/// Product temperatures.
+pub mod producttemperature;
+/// Product 3D formula links.
+pub mod productthreedformula;
+/// Product 2D formula pictures.
+pub mod producttwodformula;
 /// Kinds of product: chemical, biological, consumable.
 pub mod producttype;
 /// `PubChem` autocomplete responses.
