@@ -34,7 +34,7 @@ pub struct Product {
     pub product_specificity: Option<String>,
     /// Material Safety Data Sheet reference. (all)
     pub product_msds: Option<String>,
-    /// Flag indicating if product is restricted. (chem, bio)
+    /// Flag indicating if product is restricted. (chem, bio, cons)
     #[serde(default)]
     pub product_restricted: bool,
     /// Flag indicating if product is radioactive. (chem)
@@ -54,7 +54,7 @@ pub struct Product {
     pub product_temperature: Option<f64>,
     /// Concentration. (chem)
     pub product_concentration: Option<f64>,
-    /// Product specification sheet reference. (chem, bio)
+    /// Product specification sheet reference. (chem, bio, cons)
     pub product_sheet: Option<String>,
     /// Number of products per carton. (cons)
     pub product_number_per_carton: Option<i64>,
@@ -79,7 +79,7 @@ pub struct Product {
     pub cas_number: Option<CasNumber>,
     /// CE number (European Community number). (chem)
     pub ce_number: Option<CeNumber>,
-    /// Reference to the producer. (bio)
+    /// Reference to the producer. (bio, cons)
     pub producer_ref: Option<ProducerRef>,
     /// Product category. (all)
     pub category: Option<Category>,
@@ -100,7 +100,7 @@ pub struct Product {
     pub hazard_statements: Option<Vec<HazardStatement>>,
     /// Precautionary statements providing safety measures. (chem, bio)
     pub precautionary_statements: Option<Vec<PrecautionaryStatement>>,
-    /// References to suppliers. (bio)
+    /// References to suppliers. (bio, cons)
     pub supplier_refs: Option<Vec<SupplierRef>>,
     /// Tags/categories for the product. (all)
     pub tags: Option<Vec<Tag>>,
