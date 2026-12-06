@@ -79,7 +79,7 @@ pub struct Product {
     pub cas_number: Option<CasNumber>,
     /// CE number (European Community number). (chem)
     pub ce_number: Option<CeNumber>,
-    /// Reference to the producer. (bio, cons)
+    /// Reference to the producer, required. (bio, cons)
     pub producer_ref: Option<ProducerRef>,
     /// Product category. (all)
     pub category: Option<Category>,
@@ -151,6 +151,8 @@ impl Product {
     /// `InChI`, `InChIKey` and SMILES must be valid. The molecular weight must be greater
     /// than 0, the temperature a finite number, the concentration 0 or more, each
     /// with its unit, and the numbers per carton and per bag greater than 0.
+    /// Biological products and consumables need a producer reference. The name
+    /// is required by the type itself.
     ///
     /// # Returns
     ///
@@ -194,6 +196,17 @@ impl Product {
         }
         productnumberpercarton::sanitize_and_validate(self.product_number_per_carton)?;
         productnumberperbag::sanitize_and_validate(self.product_number_per_bag)?;
+
+        // Biological products and consumables need a producer reference, which
+        // holds its producer.
+        if matches!(self.product_type, ProductType::Bio | ProductType::Cons)
+            && self.producer_ref.is_none()
+        {
+            return Err(ValidationError::Required {
+                field: "producer_ref",
+                reason: "for biological products and consumables",
+            });
+        }
 
         // New related records (without id) are validated too; existing ones
         // are already in the database.

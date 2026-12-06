@@ -140,6 +140,49 @@ mod tests {
     }
 
     #[test]
+    fn test_sanitize_and_validate_rejects_empty_new_name() {
+        for label in ["", "   "] {
+            let mut product = product_named(label);
+            assert_empty_field(&mut product, "name_label");
+        }
+    }
+
+    #[test]
+    fn test_sanitize_and_validate_producer_ref_required() {
+        // Biological products and consumables need a producer reference.
+        for product_type in [ProductType::Bio, ProductType::Cons] {
+            let mut product = product_named("ethanol");
+            product.product_type = product_type;
+            let error = product.sanitize_and_validate().unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ValidationError::Required {
+                        field: "producer_ref",
+                        ..
+                    }
+                ),
+                "{error:?}"
+            );
+            assert_eq!(
+                error.to_string(),
+                "producer_ref: required for biological products and consumables"
+            );
+
+            product.producer_ref = Some(ProducerRef {
+                producer_ref_id: Some(1),
+                ..Default::default()
+            });
+            product.sanitize_and_validate().unwrap();
+        }
+
+        // Chemical products do not.
+        let mut product = product_named("ethanol");
+        product.product_type = ProductType::Chem;
+        product.sanitize_and_validate().unwrap();
+    }
+
+    #[test]
     fn test_sanitize_and_validate_rejects_empty_new_synonym() {
         let mut product = product_named("ethanol");
         product.synonyms = Some(vec![new_synonym("etoh"), new_synonym("   ")]);
