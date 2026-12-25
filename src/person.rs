@@ -73,11 +73,12 @@ impl Person {
         let normalized = self.person_email.trim().to_lowercase();
         EmailAddress::parse_with_options(
             &normalized,
-            Options {
-                minimum_sub_domains: 0,
-                allow_domain_literal: true,
-                allow_display_text: false,
-            },
+            // Built from the defaults: the fields added by new versions of
+            // email_address keep their default value.
+            Options::default()
+                .with_no_minimum_sub_domains()
+                .with_domain_literal()
+                .without_display_text(),
         )
         .map_err(ValidationError::InvalidEmail)?;
 
