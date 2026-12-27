@@ -8,7 +8,7 @@ use crate::{error::RequestFilterError, sortorder::SortOrder};
 
 /// Filtering, sorting and paging options of a list request.
 ///
-/// Built from the query parameters of a request URL with `TryFrom<&str>`,
+/// Built from the query parameters of a request URL with `FromStr`,
 /// and turned back into query parameters with `Display`. Fields that do not
 /// apply to the listed items are ignored.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -293,10 +293,10 @@ fn parse_id_list(value: &str, parameter: &'static str) -> Result<Vec<u64>, Reque
         .collect()
 }
 
-impl TryFrom<&str> for RequestFilter {
-    type Error = RequestFilterError;
+impl FromStr for RequestFilter {
+    type Err = RequestFilterError;
 
-    fn try_from(request: &str) -> Result<Self, Self::Error> {
+    fn from_str(request: &str) -> Result<Self, Self::Err> {
         debug!("request:{request}");
 
         // Result populated after by the request parameters.

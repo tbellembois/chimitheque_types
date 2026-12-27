@@ -114,7 +114,7 @@ impl std::error::Error for ValidationError {
     }
 }
 
-/// An invalid request URL or query parameter in `RequestFilter::try_from`.
+/// An invalid request URL or query parameter in `RequestFilter::from_str`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RequestFilterError {

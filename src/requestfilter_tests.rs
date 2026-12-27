@@ -78,7 +78,7 @@ mod tests {
     // Other functions.
 
     #[test]
-    fn test_try_from_order() {
+    fn test_from_str_order() {
         for (value, expected) in [
             ("asc", SortOrder::Asc),
             ("desc", SortOrder::Desc),
@@ -86,18 +86,18 @@ mod tests {
             ("Asc", SortOrder::Asc),
         ] {
             let request = format!("http://localhost?order={value}");
-            let filter = RequestFilter::try_from(request.as_str()).unwrap();
+            let filter = RequestFilter::from_str(request.as_str()).unwrap();
             assert_eq!(filter.order, expected, "{value}");
             assert_eq!(filter.to_string(), format!("?order={}", expected.as_str()));
         }
     }
 
     #[test]
-    fn test_try_from_rejects_invalid_order() {
+    fn test_from_str_rejects_invalid_order() {
         for value in ["", "up", "ascending"] {
             let request = format!("http://localhost?order={value}");
             assert_eq!(
-                RequestFilter::try_from(request.as_str())
+                RequestFilter::from_str(request.as_str())
                     .unwrap_err()
                     .to_string(),
                 format!("error with order query parameter: wrong sort order: {value}")
@@ -163,7 +163,7 @@ mod tests {
         );
 
         let request = format!("http://localhost/products{filter}");
-        let parsed = RequestFilter::try_from(request.as_str()).unwrap();
+        let parsed = RequestFilter::from_str(request.as_str()).unwrap();
         assert_eq!(
             serde_json::to_value(&parsed).unwrap(),
             serde_json::to_value(&filter).unwrap()
@@ -225,8 +225,8 @@ mod tests {
             });
             let plain_url = format!("http://localhost?{name}={value}");
             let encoded_url = format!("http://localhost?{encoded_name}={value}");
-            let plain = RequestFilter::try_from(plain_url.as_str()).unwrap();
-            let encoded = RequestFilter::try_from(encoded_url.as_str()).unwrap();
+            let plain = RequestFilter::from_str(plain_url.as_str()).unwrap();
+            let encoded = RequestFilter::from_str(encoded_url.as_str()).unwrap();
 
             assert_eq!(
                 serde_json::to_value(&encoded).unwrap(),
@@ -249,9 +249,9 @@ mod tests {
         ] {
             let plain_url = format!("http://localhost?{plain_query}");
             let encoded_url = format!("http://localhost?{encoded_query}");
-            let expected_error = RequestFilter::try_from(plain_url.as_str()).unwrap_err();
+            let expected_error = RequestFilter::from_str(plain_url.as_str()).unwrap_err();
             assert_eq!(
-                RequestFilter::try_from(encoded_url.as_str()).unwrap_err(),
+                RequestFilter::from_str(encoded_url.as_str()).unwrap_err(),
                 expected_error,
                 "validation differs for {encoded_query}"
             );
@@ -269,7 +269,7 @@ mod tests {
             ("search=kept&se%2561rch=ignored", "kept"),
         ] {
             let request = format!("http://localhost?{query}");
-            let filter = RequestFilter::try_from(request.as_str()).unwrap();
+            let filter = RequestFilter::from_str(request.as_str()).unwrap();
             assert_eq!(filter.search.as_deref(), Some(expected), "{query}");
         }
     }
@@ -315,7 +315,7 @@ mod tests {
                 ..Default::default()
             };
             let request = format!("http://localhost/products{filter}");
-            let parsed = RequestFilter::try_from(request.as_str()).unwrap();
+            let parsed = RequestFilter::from_str(request.as_str()).unwrap();
 
             assert_eq!(
                 serde_json::to_value(&parsed).unwrap(),
@@ -344,7 +344,7 @@ mod tests {
                 "9999999999999999999999999999999999999999",
             ] {
                 let request = format!("http://localhost?{parameter}={value}");
-                let error = RequestFilter::try_from(request.as_str())
+                let error = RequestFilter::from_str(request.as_str())
                     .expect_err("overflowing IDs must reject the entire filter")
                     .to_string();
 
@@ -367,7 +367,7 @@ mod tests {
                 ("1,2,", vec![1, 2]),
             ] {
                 let request = format!("http://localhost?{parameter}={value}");
-                let filter = RequestFilter::try_from(request.as_str()).unwrap();
+                let filter = RequestFilter::from_str(request.as_str()).unwrap();
 
                 assert_eq!(
                     serde_json::to_value(&filter).unwrap()[parameter],
@@ -383,12 +383,12 @@ mod tests {
         use crate::error::RequestFilterError;
         use std::error::Error as _;
 
-        let error = RequestFilter::try_from("not a url").unwrap_err();
+        let error = RequestFilter::from_str("not a url").unwrap_err();
         assert!(matches!(error, RequestFilterError::InvalidUrl(_)));
         assert!(error.to_string().starts_with("can not parse url: "));
         assert!(error.source().is_some());
 
-        let error = RequestFilter::try_from("http://localhost?limit=ten").unwrap_err();
+        let error = RequestFilter::from_str("http://localhost?limit=ten").unwrap_err();
         assert!(matches!(
             &error,
             RequestFilterError::InvalidParameter {
@@ -402,7 +402,7 @@ mod tests {
         );
         assert!(error.source().is_none());
 
-        let error = RequestFilter::try_from("http://localhost?tags=1,,2").unwrap_err();
+        let error = RequestFilter::from_str("http://localhost?tags=1,,2").unwrap_err();
         assert_eq!(
             error,
             RequestFilterError::InvalidIdList { parameter: "tags" }
@@ -415,7 +415,7 @@ mod tests {
         for parameter in ID_LIST_PARAMETERS {
             for value in ["", ",1", "1,,2", "1;2", "1,a,2", "-1", "1,%202"] {
                 let request = format!("http://localhost?{parameter}={value}");
-                let error = RequestFilter::try_from(request.as_str()).unwrap_err();
+                let error = RequestFilter::from_str(request.as_str()).unwrap_err();
 
                 assert_eq!(error.to_string(), format!("invalid {parameter} ids format"));
             }
@@ -423,8 +423,8 @@ mod tests {
     }
 
     #[test]
-    fn test_try_from_id_at_end_of_url() {
-        let id = |url: &str| RequestFilter::try_from(url).unwrap().id;
+    fn test_from_str_id_at_end_of_url() {
+        let id = |url: &str| RequestFilter::from_str(url).unwrap().id;
 
         // An id at the end of the path is captured.
         assert_eq!(id("http://localhost/products/12"), Some(12));
@@ -454,7 +454,7 @@ mod tests {
             "http://localhost/products/99999999999999999999",
             "http://localhost/products?id=99999999999999999999",
         ] {
-            let error = RequestFilter::try_from(url).unwrap_err();
+            let error = RequestFilter::from_str(url).unwrap_err();
             assert!(
                 matches!(
                     error,
@@ -469,17 +469,17 @@ mod tests {
     }
 
     #[test]
-    fn test_try_from_valid() {
+    fn test_from_str_valid() {
         let input = "http://localhost?search=test&limit=10";
-        let filter = RequestFilter::try_from(input).unwrap();
+        let filter = RequestFilter::from_str(input).unwrap();
         assert_eq!(filter.search, Some("test".to_string()));
         assert_eq!(filter.limit, Some(10));
     }
 
     #[test]
-    fn test_try_from_invalid() {
+    fn test_from_str_invalid() {
         let input = "http://localhost?invalid_string";
-        let result = RequestFilter::try_from(input);
+        let result = RequestFilter::from_str(input);
         assert!(result.is_ok());
     }
 
