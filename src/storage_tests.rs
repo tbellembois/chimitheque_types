@@ -52,6 +52,7 @@ mod tests {
                 ..Default::default()
             }),
             storage_hc: 5,
+            storage_borrowed: true,
             ..Default::default()
         }
     }
@@ -67,6 +68,7 @@ mod tests {
         assert_eq!(json["storage_to_destroy"], true);
         assert_eq!(json["supplier"]["supplier_label"], "Acme");
         assert_eq!(json["storage_hc"], 5);
+        assert_eq!(json["storage_borrowed"], true);
     }
 
     #[test]
@@ -86,6 +88,7 @@ mod tests {
         assert_eq!(value.storage_hc, 0);
         assert!(value.supplier.is_none());
         assert!(value.borrowing.is_none());
+        assert!(!value.storage_borrowed);
     }
 
     #[test]

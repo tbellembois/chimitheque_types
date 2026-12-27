@@ -75,6 +75,10 @@ pub struct Storage {
     pub storage: Option<Box<Storage>>,
     /// Borrowing information if the product is borrowed.
     pub borrowing: Option<Borrowing>,
+    /// Whether the storage is borrowed, by anyone: `borrowing` is only given
+    /// to its lender.
+    #[serde(default)]
+    pub storage_borrowed: bool,
 
     /// Number of history rows of the storage.
     #[serde(default)]
